@@ -1,0 +1,70 @@
+# NightWatch Prometheus Demo Configuration (Faster evaluation & demo alert rules)
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    environment: nightwatch-demo
+
+rule_files:
+  - /etc/prometheus/rules/nightwatch-alerts.demo.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          resource_id: prometheus-01
+
+  - job_name: node-exporter
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          resource_id: linux-vm-01
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+        labels:
+          resource_id: docker-host-01
+
+  - job_name: blackbox-http-demo-nginx
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://demo-nginx:8088/healthz
+        labels:
+          resource_id: demo-nginx
+          service: demo-nginx
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  - job_name: blackbox-tcp-demo-mysql
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets:
+          - demo-mysql:3306
+        labels:
+          resource_id: demo-mysql
+          service: demo-mysql
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

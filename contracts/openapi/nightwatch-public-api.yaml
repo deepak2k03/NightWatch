@@ -70,6 +70,7 @@ paths:
       summary: Receive Alertmanager firing and resolved alert payloads
       security:
         - WebhookToken: []
+        - BearerAuth: []
       parameters:
         - $ref: '#/components/parameters/CorrelationIdHeader'
       requestBody:

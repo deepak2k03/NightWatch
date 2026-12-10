@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added — Phase 1 (Infrastructure Foundation)
+- Added `docker-compose.yml` with Compose profiles (`core`, `monitoring`, `demo`, `observability`, `ai`, `cassandra-cluster`), pinned image versions, resource limits, healthchecks, and private `nightwatch-internal` network.
+- Added idempotent Apache Cassandra 5.x migration `database/migrations/V001__initial_schema.cql` and `database/seeds/dev_seed.cql`.
+- Configured Prometheus (`prometheus.yml`, `prometheus.demo.yml`), standard and demo alert rules (`nightwatch-alerts.yml`, `nightwatch-alerts.demo.yml`), Alertmanager (`alertmanager.yml`), Blackbox Exporter (`blackbox.yml`), Node Exporter, cAdvisor, demo Nginx/MySQL targets, and provisioned Grafana dashboards.
+- Added PowerShell and Bash operational scripts under `scripts/`.
+- Added `docs/MONITORING_GUIDE.md` and `docs/ALERT_CONFIGURATION.md`, and updated `docs/LOCAL_SETUP.md`, `docs/KNOWN_ISSUES.md`, `docs/ROADMAP.md`, and `docs/IMPLEMENTATION_STATUS.md`.
+
 ### Added — Phase 0 (Project Foundation)
 - Established monorepo directory structure (`frontend/`, `backend/`, `ai-service/`, `database/`, `playbooks/`, `infrastructure/`, `contracts/`, `tests/`, `scripts/`, `docs/`).
 - Created `AGENTS.md`, 11 Antigravity rule files under `.agents/rules/`, and 19 reusable skills (13 domain skills + 6 slash-command workflow skills) under `.agents/skills/`.

@@ -1,0 +1,361 @@
+# NightWatch Docker Compose Stack
+# Profiles:
+#   core               -> Cassandra 5.x (single-node dev)
+#   monitoring         -> Prometheus, Alertmanager, Node Exporter, Blackbox Exporter, cAdvisor
+#   demo               -> Monitored demo-nginx and demo-mysql targets
+#   observability      -> Grafana with provisioned datasources & dashboards
+#   ai                 -> Containerized Ollama (optional if using host-installed Ollama)
+#   cassandra-cluster  -> Additional Cassandra nodes (cassandra-2, cassandra-3) for replication demo
+#
+# Recommended Phase 1 local command:
+#   docker compose --profile core --profile monitoring --profile demo --profile observability up -d
+
+name: nightwatch
+
+networks:
+  nightwatch-internal:
+    driver: bridge
+  nightwatch-edge:
+    driver: bridge
+
+volumes:
+  cassandra-data:
+  cassandra-2-data:
+  cassandra-3-data:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:
+  ollama-models:
+
+services:
+  # ===========================================================================
+  # CORE DATA LAYER (Private Network)
+  # ===========================================================================
+  cassandra:
+    image: cassandra:5.0.2
+    container_name: nightwatch-cassandra
+    profiles: ["core", "cassandra-cluster"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+    environment:
+      CASSANDRA_CLUSTER_NAME: nightwatch-cluster
+      CASSANDRA_DC: ${CASSANDRA_LOCAL_DATACENTER:-datacenter1}
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_SEEDS: cassandra
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-128M}
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+      JVM_OPTS: -Dcassandra.skip_wait_for_gossip_to_settle=0
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+      - ./database:/opt/nightwatch/database:ro
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local;' >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 45s
+    deploy:
+      resources:
+        limits:
+          memory: 1280M
+
+  cassandra-2:
+    image: cassandra:5.0.2
+    container_name: nightwatch-cassandra-2
+    profiles: ["cassandra-cluster"]
+    restart: unless-stopped
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    networks:
+      - nightwatch-internal
+    environment:
+      CASSANDRA_CLUSTER_NAME: nightwatch-cluster
+      CASSANDRA_DC: ${CASSANDRA_LOCAL_DATACENTER:-datacenter1}
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_SEEDS: cassandra
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-128M}
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+    volumes:
+      - cassandra-2-data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local;' >/dev/null 2>&1"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1280M
+
+  cassandra-3:
+    image: cassandra:5.0.2
+    container_name: nightwatch-cassandra-3
+    profiles: ["cassandra-cluster"]
+    restart: unless-stopped
+    depends_on:
+      cassandra-2:
+        condition: service_healthy
+    networks:
+      - nightwatch-internal
+    environment:
+      CASSANDRA_CLUSTER_NAME: nightwatch-cluster
+      CASSANDRA_DC: ${CASSANDRA_LOCAL_DATACENTER:-datacenter1}
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+      CASSANDRA_SEEDS: cassandra
+      HEAP_NEWSIZE: ${CASSANDRA_HEAP_NEWSIZE:-128M}
+      MAX_HEAP_SIZE: ${CASSANDRA_MAX_HEAP_SIZE:-512M}
+    volumes:
+      - cassandra-3-data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local;' >/dev/null 2>&1"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1280M
+
+  # ===========================================================================
+  # MONITORING & ALERTING STACK
+  # ===========================================================================
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: nightwatch-prometheus
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+      - nightwatch-edge
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: nightwatch-alertmanager
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+      - nightwatch-edge
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    volumes:
+      - ./infrastructure/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./infrastructure/alertmanager/webhook-token:/etc/alertmanager/webhook-token:ro
+      - alertmanager-data:/alertmanager
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: nightwatch-node-exporter
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+    pid: host
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    volumes:
+      - "/proc:/host/proc:ro"
+      - "/sys:/host/sys:ro"
+      - "/:/rootfs:ro"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9100/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: nightwatch-blackbox-exporter
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+    command:
+      - "--config.file=/etc/blackbox_exporter/config.yml"
+    volumes:
+      - ./infrastructure/exporters/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9115/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: nightwatch-cadvisor
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+
+  # ===========================================================================
+  # OBSERVABILITY UI (Grafana)
+  # ===========================================================================
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: nightwatch-grafana
+    profiles: ["observability"]
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks:
+      - nightwatch-internal
+      - nightwatch-edge
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-grafana-password}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # ===========================================================================
+  # OPTIONAL CONTAINERIZED OLLAMA (Private Network)
+  # ===========================================================================
+  ollama:
+    image: ollama/ollama:0.5.4
+    container_name: nightwatch-ollama
+    profiles: ["ai"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 4096M
+
+  # ===========================================================================
+  # MONITORED DEMONSTRATION TARGETS (Isolated; never used as NightWatch app DB)
+  # ===========================================================================
+  demo-nginx:
+    image: nginx:1.27.3-alpine
+    container_name: nightwatch-demo-nginx
+    profiles: ["demo"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+      - nightwatch-edge
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ./infrastructure/demo-services/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8088/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  demo-mysql:
+    image: mysql:8.4.3
+    container_name: nightwatch-demo-mysql
+    profiles: ["demo"]
+    restart: unless-stopped
+    networks:
+      - nightwatch-internal
+    environment:
+      MYSQL_DATABASE: ${DEMO_MYSQL_DATABASE:-demo_app}
+      MYSQL_USER: ${DEMO_MYSQL_USER:-demo_user}
+      MYSQL_PASSWORD: ${DEMO_MYSQL_PASSWORD:-change-me-demo-mysql-password}
+      MYSQL_ROOT_PASSWORD: ${DEMO_MYSQL_ROOT_PASSWORD:-change-me-demo-mysql-root}
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512M

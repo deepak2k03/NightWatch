@@ -5,10 +5,10 @@
 | Tool | Required Version | Purpose | Observed on Current Workstation (`2026-12-10`) |
 | :--- | :--- | :--- | :--- |
 | **Git** | 2.40+ | Version control | Installed (`2.47.0.windows.1`) |
-| **Docker Engine + Compose v2** | Docker 24+ / Compose v2.20+ | Running Cassandra, Prometheus, Alertmanager, exporters, Grafana, demo targets, and Testcontainers | **Not installed** (`docker` not found; `wsl.exe` present) |
+| **Docker Engine + Compose v2** | Docker 24+ / Compose v2.20+ | Running Cassandra, Prometheus, Alertmanager, exporters, Grafana, demo targets, and Testcontainers | Installed (`Docker 29.10.1`, `Compose v5.8.1` via per-user Docker Desktop) |
 | **Java JDK** | Java 21 LTS | Building/running `backend/` locally | JDK 25 installed (`C:\Program Files\Java\jdk-25`); install Temurin JDK 21 or use containerized Maven build |
 | **Maven** | 3.9+ (or `./mvnw`) | Java build & tests | Not installed globally (Phase 2 will commit Maven Wrapper `mvnw`/`mvnw.cmd`) |
-| **Python** | 3.12 | Running/testing `ai-service/` locally | Python `3.13.7` installed; use Python 3.12 or `python:3.12-slim` container |
+| **Python** | 3.12 | Running/testing `ai-service/` locally | Python `3.12.6` and `3.13.7` installed |
 | **Node.js & npm** | Node 20+ / npm 10+ | Running/building `frontend/` | Installed (`Node v22.20.0`, `npm 11.3.0`) |
 | **Ollama** | Latest stable | Local LLM inference (`qwen2.5:3b` or `llama3.2:1b`) | Installed (`C:\Users\sman5\AppData\Local\Programs\Ollama\ollama.exe`) |
 

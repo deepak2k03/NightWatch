@@ -1,0 +1,78 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus-nightwatch" },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "title": "Service Availability (Blackbox Probe Success)",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "probe_success",
+          "legendFormat": "{{resource_id}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus-nightwatch" },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "min": 0 },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "id": 2,
+      "title": "Blackbox Probe Duration (s)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "probe_duration_seconds",
+          "legendFormat": "{{resource_id}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus-nightwatch" },
+      "fieldConfig": {
+        "defaults": { "min": 0 },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 },
+      "id": 3,
+      "title": "Active Prometheus Alerts",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "ALERTS",
+          "legendFormat": "{{alertname}} ({{alertstate}}) - {{resource_id}}",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["nightwatch", "availability"],
+  "templating": { "list": [] },
+  "time": { "from": "now-30m", "to": "now" },
+  "title": "NightWatch — Service Availability & Alerts",
+  "uid": "nightwatch-service-availability",
+  "version": 1
+}

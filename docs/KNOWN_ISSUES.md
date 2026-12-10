@@ -3,7 +3,7 @@
 ## Known Limitations (By Design in MVP)
 
 1. **Single-node Cassandra in default dev (`RF=1`):** Local development uses 1 Cassandra node for resource efficiency and does **not** provide high availability or fault tolerance. Use the `cassandra-cluster` Compose profile to demonstrate multi-node replication.
-2. **Docker Desktop host-metric visibility:** On Windows/macOS Docker Desktop, Node Exporter and cAdvisor observe the Linux VM hosting Docker rather than bare-metal Windows/macOS CPU/disk hardware. Native Linux hosts expose true host metrics.
+2. **Docker Desktop host-metric & cAdvisor visibility:** On Windows/macOS Docker Desktop, Node Exporter observes the Linux VM hosting Docker rather than bare-metal Windows/macOS hardware, and `cadvisor:v0.49.1` under Docker Desktop 29.x's containerd image store reports cgroup-level series (`/`, `/docker`) instead of legacy `overlay2` per-container `name` labels. Native Linux hosts expose full host and per-container metrics.
 3. **Recommendation-only remediation:** NightWatch MVP never executes remediation commands automatically (`requires_human_intervention: true`). Engineers execute steps manually and record resolution.
 4. **Polling-based UI updates:** Frontend uses TanStack Query polling (`VITE_POLL_INTERVAL_MS`, default 5s) rather than WebSockets/SSE; updates have up to one poll-interval delay.
 5. **Deterministic playbook mapping only:** MVP maps `incident_type` directly via `playbooks/registry.json` without vector search/RAG.

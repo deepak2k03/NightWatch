@@ -1,0 +1,3 @@
+-- Consolidated reference copy of V001 schema (kept in sync with migrations/).
+-- Apply migrations via scripts/initialize-database.ps1 or scripts/initialize-database.sh.
+-- See database/migrations/V001__initial_schema.cql for authoritative DDL.

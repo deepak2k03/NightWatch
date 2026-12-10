@@ -1,0 +1,44 @@
+groups:
+  - name: nightwatch.demo.alerts
+    rules:
+      - alert: HighCpuUtilization
+        expr: (100 - (avg by (instance, resource_id) (rate(node_cpu_seconds_total{mode="idle"}[30s])) * 100)) > 75
+        for: 15s
+        labels:
+          severity: critical
+          incident_type: HIGH_CPU
+          playbook_id: high_cpu
+        annotations:
+          summary: "[DEMO] High CPU utilization on {{ $labels.resource_id }}"
+          description: "CPU utilization is {{ printf \"%.1f\" $value }}% (demo threshold: 75%) for 15 seconds."
+          observed_value: "{{ printf \"%.2f\" $value }}"
+          threshold: "75"
+          unit: "percent"
+
+      - alert: ServiceUnavailable
+        expr: probe_success == 0
+        for: 15s
+        labels:
+          severity: critical
+          incident_type: SERVICE_DOWN
+          playbook_id: service_down
+        annotations:
+          summary: "[DEMO] Service unavailable: {{ $labels.resource_id }}"
+          description: "Blackbox probe failed for {{ $labels.instance }} ({{ $labels.resource_id }}) for 15 seconds."
+          observed_value: "{{ $value }}"
+          threshold: "1"
+          unit: "up"
+
+      - alert: HighDiskUtilization
+        expr: ((1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint!~"/parent-distro.*|/run/desktop.*|/usr/lib.*|/mnt/host.*"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint!~"/parent-distro.*|/run/desktop.*|/usr/lib.*|/mnt/host.*"})) * 100 and on (instance, device, mountpoint) (node_filesystem_readonly == 0)) > 80
+        for: 15s
+        labels:
+          severity: high
+          incident_type: HIGH_DISK
+          playbook_id: disk_full
+        annotations:
+          summary: "[DEMO] High disk utilization on {{ $labels.resource_id }} ({{ $labels.mountpoint }})"
+          description: "Filesystem {{ $labels.mountpoint }} on {{ $labels.resource_id }} is {{ printf \"%.1f\" $value }}% full (demo threshold: 80%)."
+          observed_value: "{{ printf \"%.2f\" $value }}"
+          threshold: "80"
+          unit: "percent"
