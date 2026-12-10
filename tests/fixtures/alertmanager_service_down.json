@@ -1,0 +1,27 @@
+{
+  "version": "4",
+  "groupKey": "nightwatch-fixture-service-down",
+  "status": "firing",
+  "receiver": "nightwatch-webhook",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "ServiceUnavailable",
+        "severity": "critical",
+        "incident_type": "SERVICE_DOWN",
+        "playbook_id": "service_down",
+        "resource_id": "demo-nginx"
+      },
+      "annotations": {
+        "summary": "Integration fixture: demo-nginx unreachable",
+        "description": "HTTP availability probe returned 0.",
+        "observed_value": "0",
+        "threshold": "1",
+        "unit": "up"
+      },
+      "startsAt": "__STARTS_AT__",
+      "fingerprint": "__FINGERPRINT__"
+    }
+  ]
+}

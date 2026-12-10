@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added & Verified — Phase 6 (System Integration)
+- Added cross-service Alertmanager webhook fixtures (`tests/fixtures/alertmanager_{service_down,multi_alert,missing_playbook}.json`) and integration documentation (`tests/README.md`).
+- Implemented `tests/integration/verify_system_integration.py` covering auth/RBAC denial (`401`/`403`), multi-alert webhooks, duplicate alert suppression, orphan recovery events, unknown/unmapped playbook safe fallback + `LOGGED_DEV_ONLY` notification dispatch, `ENGINEER` acknowledge/resolve lifecycle, and Nginx SPA/API proxy serving.
+- Implemented `tests/e2e/verify_live_monitoring_e2e.py` and verified live end-to-end fault-and-recovery against designated `demo-nginx`: Blackbox Exporter → Prometheus `ServiceUnavailable` → Alertmanager → Java/Cassandra (`INC-20261210-924E2C7A`) → Python LangGraph + Ollama (`qwen3:4b`, `ANALYSIS_COMPLETED`, `AWAITING_ENGINEER`, `service_down v1.0.0`) → `NotificationService` → automatic recovery to `AUTO_CLOSED`.
+- Aligned `IncidentDetailPage.tsx` `Acknowledge` and `Resolve` button gating with backend `IncidentStateMachine` allowed transitions (`AWAITING_ENGINEER`/`ESCALATED` for acknowledge; `ACKNOWLEDGED`/`ESCALATED` for resolve).
+
 ### Added — Phase 5 (Frontend Application)
 - Documented enterprise UI standards and semantic color tokens in `docs/FRONTEND_DESIGN_SYSTEM.md`.
 - Implemented the React 18 + strict TypeScript + Vite + Tailwind CSS + TanStack Query + Recharts dashboard under `frontend/` (`app/`, `features/`, `components/`, `services/`, `hooks/`, `types/`, `utils/`, `styles/`, `test/`).

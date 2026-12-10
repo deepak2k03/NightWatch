@@ -1,0 +1,44 @@
+{
+  "version": "4",
+  "groupKey": "nightwatch-fixture-multi-alert",
+  "status": "firing",
+  "receiver": "nightwatch-webhook",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighCpuUtilization",
+        "severity": "critical",
+        "incident_type": "HIGH_CPU",
+        "playbook_id": "high_cpu",
+        "resource_id": "linux-vm-01"
+      },
+      "annotations": {
+        "summary": "Multi-alert CPU spike on linux-vm-01",
+        "observed_value": "94.5",
+        "threshold": "85",
+        "unit": "percent"
+      },
+      "startsAt": "__STARTS_AT__",
+      "fingerprint": "__FINGERPRINT_1__"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighDiskUtilization",
+        "severity": "high",
+        "incident_type": "HIGH_DISK",
+        "playbook_id": "disk_full",
+        "resource_id": "linux-vm-01"
+      },
+      "annotations": {
+        "summary": "Multi-alert disk threshold breach on linux-vm-01",
+        "observed_value": "89.2",
+        "threshold": "85",
+        "unit": "percent"
+      },
+      "startsAt": "__STARTS_AT__",
+      "fingerprint": "__FINGERPRINT_2__"
+    }
+  ]
+}

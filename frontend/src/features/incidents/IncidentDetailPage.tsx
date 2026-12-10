@@ -84,13 +84,10 @@ export function IncidentDetailPage() {
   const parsedSteps = parseRecommendationSteps(latestRec?.recommendationsJson);
 
   const canAcknowledge =
-    canOperate &&
-    ['NEW', 'ANALYZING', 'RECOMMENDATION_READY', 'AWAITING_ENGINEER', 'ESCALATED'].includes(
-      incident.status,
-    );
+    canOperate && ['AWAITING_ENGINEER', 'ESCALATED'].includes(incident.status);
 
   const canResolve =
-    canOperate && !['RESOLVED', 'AUTO_CLOSED'].includes(incident.status);
+    canOperate && ['ACKNOWLEDGED', 'ESCALATED'].includes(incident.status);
 
   const submitAcknowledge = async (e: FormEvent) => {
     e.preventDefault();
