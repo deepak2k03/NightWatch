@@ -11,6 +11,8 @@ import com.nightwatch.incident.dto.IncidentDetailResponse;
 import com.nightwatch.incident.dto.IncidentRecord;
 import com.nightwatch.incident.dto.IncidentSummaryResponse;
 import com.nightwatch.incident.dto.NormalizedAlertCommand;
+import com.nightwatch.notification.NotificationStore;
+import com.nightwatch.resource.ResourceService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -39,17 +41,23 @@ public class IncidentService {
     private final IncidentStore store;
     private final IncidentStateMachine stateMachine;
     private final AuditService auditService;
+    private final ResourceService resourceService;
+    private final NotificationStore notificationStore;
     private final NightWatchProperties properties;
 
     public IncidentService(
             IncidentStore store,
             IncidentStateMachine stateMachine,
             AuditService auditService,
+            ResourceService resourceService,
+            NotificationStore notificationStore,
             NightWatchProperties properties
     ) {
         this.store = store;
         this.stateMachine = stateMachine;
         this.auditService = auditService;
+        this.resourceService = resourceService;
+        this.notificationStore = notificationStore;
         this.properties = properties;
     }
 
@@ -95,6 +103,7 @@ public class IncidentService {
         int shard = Math.abs(candidateId.hashCode()) % Math.max(1, properties.getProcessing().getShardCount());
         String shardBucket = "shard-" + shard;
         String correlationId = MDC.get(CorrelationIdFilter.MDC_KEY);
+        String assignedEngineerId = resourceService.findPrimaryOwnerId(cmd.resourceId()).orElse(null);
         IncidentRecord record = new IncidentRecord(
                 candidateId,
                 cmd.fingerprint(),
@@ -108,7 +117,7 @@ public class IncidentService {
                 cmd.threshold(),
                 cmd.unit(),
                 cmd.playbookId(),
-                null,
+                assignedEngineerId,
                 cmd.labels(),
                 cmd.annotations(),
                 correlationId == null ? "" : correlationId,
@@ -190,7 +199,8 @@ public class IncidentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Incident not found: " + incidentId));
         var recommendations = store.findRecommendations(incidentId);
         var timeline = auditService.getEventsForIncident(incidentId);
-        return new IncidentDetailResponse(record, recommendations, timeline);
+        var notifications = notificationStore.findByIncident(incidentId);
+        return new IncidentDetailResponse(record, recommendations, timeline, notifications);
     }
 
     public IncidentRecord getIncidentRecord(String incidentId) {

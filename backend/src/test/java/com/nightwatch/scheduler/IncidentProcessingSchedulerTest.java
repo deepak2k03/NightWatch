@@ -9,6 +9,7 @@ import com.nightwatch.incident.IncidentStore;
 import com.nightwatch.incident.dto.IncidentRecord;
 import com.nightwatch.integration.ai.AiAnalysisClient;
 import com.nightwatch.integration.ai.AiAnalysisUnavailableException;
+import com.nightwatch.notification.NotificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -33,12 +34,16 @@ class IncidentProcessingSchedulerTest {
     private AuditService auditService;
     @Mock
     private AiAnalysisClient aiAnalysisClient;
+    @Mock
+    private NotificationService notificationService;
 
     @Test
     void schedulesRetryWhenAiServiceIsUnavailableBeforeMaxRetries() {
         var props = new NightWatchProperties();
         props.getProcessing().setMaxRetries(3);
-        var scheduler = new IncidentProcessingScheduler(store, auditService, aiAnalysisClient, new ObjectMapper(), props);
+        var scheduler = new IncidentProcessingScheduler(
+                store, auditService, aiAnalysisClient, notificationService, new ObjectMapper(), props
+        );
 
         Instant now = Instant.now();
         var entry = new IncidentStore.QueueEntry("shard-0", now, "INC-100", "PENDING", null, null, 0, null, now);
@@ -58,10 +63,12 @@ class IncidentProcessingSchedulerTest {
     }
 
     @Test
-    void escalatesWhenMaxRetriesExhausted() {
+    void escalatesAndDispatchesFallbackNotificationWhenMaxRetriesExhausted() {
         var props = new NightWatchProperties();
         props.getProcessing().setMaxRetries(3);
-        var scheduler = new IncidentProcessingScheduler(store, auditService, aiAnalysisClient, new ObjectMapper(), props);
+        var scheduler = new IncidentProcessingScheduler(
+                store, auditService, aiAnalysisClient, notificationService, new ObjectMapper(), props
+        );
 
         Instant now = Instant.now();
         var entry = new IncidentStore.QueueEntry("shard-0", now, "INC-101", "PENDING", null, null, 2, null, now);
@@ -76,6 +83,7 @@ class IncidentProcessingSchedulerTest {
         scheduler.processQueueEntry(entry);
         verify(store).transitionIncidentLwt(eq(analyzingRecord), eq(IncidentStatus.ESCALATED), any(), any(), any(), any());
         verify(store).deleteQueueEntry("shard-0", now, "INC-101");
+        verify(notificationService).notifyIncident(eq(analyzingRecord), eq("AI_EXHAUSTED_FALLBACK"), any(), eq("high_cpu"));
     }
 
     private IncidentRecord sampleRecord(String id, IncidentStatus status, long version) {

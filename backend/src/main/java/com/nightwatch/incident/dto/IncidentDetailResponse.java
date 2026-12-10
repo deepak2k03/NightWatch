@@ -1,6 +1,7 @@
 package com.nightwatch.incident.dto;
 
 import com.nightwatch.audit.AuditService;
+import com.nightwatch.notification.NotificationStore;
 
 import java.time.Instant;
 import java.util.List;
@@ -8,7 +9,8 @@ import java.util.List;
 public record IncidentDetailResponse(
         IncidentRecord incident,
         List<RecommendationView> recommendations,
-        List<AuditService.IncidentEventDto> timeline
+        List<AuditService.IncidentEventDto> timeline,
+        List<NotificationStore.NotificationLogDto> notifications
 ) {
     public record RecommendationView(
             String analysisId,

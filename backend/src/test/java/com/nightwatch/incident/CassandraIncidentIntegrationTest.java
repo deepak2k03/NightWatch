@@ -5,13 +5,24 @@ import com.nightwatch.audit.AuditService;
 import com.nightwatch.collector.AlertNormalizationService;
 import com.nightwatch.collector.AlertmanagerWebhookRequest;
 import com.nightwatch.collector.AlertmanagerWebhookService;
+import com.nightwatch.common.Role;
 import com.nightwatch.config.CassandraMigrationRunner;
 import com.nightwatch.config.NightWatchProperties;
 import com.nightwatch.incident.dto.IncidentRecord;
+import com.nightwatch.notification.LoggingNotificationProvider;
+import com.nightwatch.notification.NotificationService;
+import com.nightwatch.notification.NotificationStore;
+import com.nightwatch.resource.ResourceService;
+import com.nightwatch.resource.ResourceStore;
+import com.nightwatch.resource.dto.UpsertResourceRequest;
 import com.nightwatch.scheduler.StaleLeaseRecoveryScheduler;
+import com.nightwatch.user.UserService;
+import com.nightwatch.user.UserStore;
+import com.nightwatch.user.dto.CreateUserRequest;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.testcontainers.cassandra.CassandraContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -28,6 +39,7 @@ import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Testcontainers
@@ -39,6 +51,10 @@ class CassandraIncidentIntegrationTest {
     private static CqlSession session;
     private static IncidentStore store;
     private static AuditService auditService;
+    private static UserService userService;
+    private static ResourceService resourceService;
+    private static NotificationStore notificationStore;
+    private static NotificationService notificationService;
     private static IncidentService incidentService;
     private static AlertmanagerWebhookService webhookService;
     private static NightWatchProperties properties;
@@ -54,7 +70,6 @@ class CassandraIncidentIntegrationTest {
                 .build()) {
             var runner = new CassandraMigrationRunner("classpath:db/migration/");
             runner.runMigrations(bootstrap, "nightwatch", 1);
-            // Run a second time to verify idempotency
             runner.runMigrations(bootstrap, "nightwatch", 1);
         }
 
@@ -67,7 +82,15 @@ class CassandraIncidentIntegrationTest {
         properties = new NightWatchProperties();
         store = new IncidentStore(session);
         auditService = new AuditService(session);
-        incidentService = new IncidentService(store, new IncidentStateMachine(), auditService, properties);
+        userService = new UserService(new UserStore(session), new BCryptPasswordEncoder(4), auditService);
+        resourceService = new ResourceService(new ResourceStore(session), userService, auditService);
+        notificationStore = new NotificationStore(session);
+        notificationService = new NotificationService(
+                List.of(new LoggingNotificationProvider()), notificationStore, userService, auditService, properties
+        );
+        incidentService = new IncidentService(
+                store, new IncidentStateMachine(), auditService, resourceService, notificationStore, properties
+        );
         webhookService = new AlertmanagerWebhookService(new AlertNormalizationService(), incidentService);
     }
 
@@ -92,12 +115,10 @@ class CassandraIncidentIntegrationTest {
         var events = auditService.getEventsForIncident(firstId);
         assertTrue(events.stream().anyMatch(e -> "DUPLICATE_ALERT_SUPPRESSED".equals(e.eventType())));
 
-        // Resolve via Alertmanager resolved webhook (auto-closes NEW incident)
         webhookService.process(webhook("resolved", "fp-dedup-1", "HighCpuUtilization", "linux-vm-01"));
         IncidentRecord closed = store.findById(firstId).orElseThrow();
         assertEquals(IncidentStatus.AUTO_CLOSED, closed.status());
 
-        // Firing again with the same fingerprint after closure creates a NEW incident
         var reopened = webhookService.process(firing);
         assertEquals(1, reopened.createdIncidents());
         String secondId = store.findActiveIncidentIdByFingerprint("fp-dedup-1").orElseThrow();
@@ -122,7 +143,6 @@ class CassandraIncidentIntegrationTest {
         IncidentRecord inc = store.findById(nginxIncId).orElseThrow();
         assertTrue(store.transitionIncidentLwt(inc, IncidentStatus.ANALYZING, null, null, null, null));
 
-        // Out-of-order recovery arrives while ANALYZING
         webhookService.process(webhook("resolved", "fp-batch-1", "ServiceUnavailable", "demo-nginx"));
         assertEquals(IncidentStatus.AUTO_CLOSED, store.findById(nginxIncId).orElseThrow().status());
     }
@@ -160,7 +180,6 @@ class CassandraIncidentIntegrationTest {
         }
         assertEquals(1, winners);
 
-        // Transition incident to ANALYZING as the winning worker, then let StaleLeaseRecoveryScheduler recover it
         IncidentRecord rec = store.findById(incId).orElseThrow();
         assertTrue(store.transitionIncidentLwt(rec, IncidentStatus.ANALYZING, null, null, null, null));
 
@@ -169,6 +188,35 @@ class CassandraIncidentIntegrationTest {
         assertEquals(IncidentStatus.NEW, store.findById(incId).orElseThrow().status());
         assertTrue(auditService.getEventsForIncident(incId).stream()
                 .anyMatch(e -> "STALE_LEASE_RECOVERED".equals(e.eventType())));
+    }
+
+    @Test
+    void enforcesUserEmailUniquenessAutoAssignsResourceOwnerAndPersistsNotifications() {
+        var eng = userService.createUser(
+                new CreateUserRequest("sre@nightwatch.local", "Primary SRE", "strong-pass-123", Role.ENGINEER, "12345"),
+                "bootstrap"
+        );
+        assertThrows(IllegalArgumentException.class, () -> userService.createUser(
+                new CreateUserRequest("sre@nightwatch.local", "Dup", "strong-pass-123", Role.VIEWER, null),
+                "bootstrap"
+        ));
+
+        resourceService.upsertResource(
+                new UpsertResourceRequest("owned-host-01", "Owned Host", "HOST", "prod", "10.0.1.5", "HEALTHY", Map.of()),
+                "bootstrap"
+        );
+        resourceService.assignOwner("owned-host-01", eng.userId(), "PRIMARY", "bootstrap");
+
+        webhookService.process(webhook("firing", "fp-owned-1", "HighCpuUtilization", "owned-host-01"));
+        String incId = store.findActiveIncidentIdByFingerprint("fp-owned-1").orElseThrow();
+        IncidentRecord inc = store.findById(incId).orElseThrow();
+        assertEquals(eng.userId(), inc.assignedEngineerId());
+
+        notificationService.notifyIncident(inc, "RECOMMENDATION_READY", List.of("Check top"), "high_cpu v1.0.0");
+        var detail = incidentService.getIncidentDetail(incId);
+        assertEquals(1, detail.notifications().size());
+        assertEquals("LOGGED_DEV_ONLY", detail.notifications().get(0).deliveryStatus());
+        assertEquals("sre@nightwatch.local", detail.notifications().get(0).recipient());
     }
 
     private AlertmanagerWebhookRequest webhook(String status, String fp, String alertName, String resourceId) {

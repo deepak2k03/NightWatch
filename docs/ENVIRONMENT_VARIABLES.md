@@ -6,8 +6,10 @@ Canonical template: [`.env.example`](../.env.example). Never commit `.env` files
 | :--- | :--- | :--- | :--- | :--- |
 | `NIGHTWATCH_ENV` | Global | `dev` | Yes | Runtime environment (`dev`, `test`, `prod`) |
 | `NIGHTWATCH_PROFILE` | Global | `core` | No | Active Compose profile hint |
-| `VITE_API_BASE_URL` | Frontend | `http://localhost:8080/api/v1` | Yes | Backend REST base URL |
+| `VITE_API_BASE_URL` | Frontend | `http://localhost:8080/api/v1` (Docker builds `/api/v1`) | Yes | Backend REST base URL |
 | `VITE_POLL_INTERVAL_MS` | Frontend | `5000` | No | TanStack Query polling interval |
+| `VITE_GRAFANA_URL` | Frontend | `http://localhost:3000` | No | External Grafana dashboards link |
+| `FRONTEND_PORT` | Frontend | `5173` | No | Host bind port for `nightwatch-frontend` container |
 | `SERVER_PORT` | Backend | `8080` | Yes | Spring Boot HTTP port |
 | `SPRING_PROFILES_ACTIVE` | Backend | `dev` | Yes | Spring profile (`dev`, `test`, `prod`) |
 | `NIGHTWATCH_CORS_ALLOWED_ORIGINS` | Backend | `http://localhost:5173` | Yes | Explicit CORS allowlist |

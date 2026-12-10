@@ -12,6 +12,7 @@ import com.nightwatch.incident.dto.IncidentRecord;
 import com.nightwatch.integration.ai.AiAnalysisClient;
 import com.nightwatch.integration.ai.AiAnalyzeRequest;
 import com.nightwatch.integration.ai.AiAnalyzeResponse;
+import com.nightwatch.notification.NotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -31,6 +32,7 @@ public class IncidentProcessingScheduler {
     private final IncidentStore store;
     private final AuditService auditService;
     private final AiAnalysisClient aiAnalysisClient;
+    private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
     private final NightWatchProperties properties;
     private final String workerId = "worker-" + UUID.randomUUID().toString().substring(0, 8);
@@ -39,12 +41,14 @@ public class IncidentProcessingScheduler {
             IncidentStore store,
             AuditService auditService,
             AiAnalysisClient aiAnalysisClient,
+            NotificationService notificationService,
             ObjectMapper objectMapper,
             NightWatchProperties properties
     ) {
         this.store = store;
         this.auditService = auditService;
         this.aiAnalysisClient = aiAnalysisClient;
+        this.notificationService = notificationService;
         this.objectMapper = objectMapper;
         this.properties = properties;
     }
@@ -159,6 +163,12 @@ public class IncidentProcessingScheduler {
                         IncidentStatus.ANALYZING.name(), IncidentStatus.ESCALATED.name(),
                         response.error_reason() == null ? "AI service escalated analysis." : response.error_reason()
                 );
+                notificationService.notifyIncident(
+                        latest,
+                        "ESCALATED",
+                        extractRecommendationActions(response),
+                        response.playbook_id() + " v" + response.playbook_version()
+                );
             } else {
                 store.transitionIncidentLwt(
                         latest, IncidentStatus.RECOMMENDATION_READY,
@@ -171,6 +181,12 @@ public class IncidentProcessingScheduler {
                 );
                 IncidentRecord readyRecord = store.findById(latest.incidentId()).orElse(latest);
                 if (readyRecord.status() == IncidentStatus.RECOMMENDATION_READY) {
+                    notificationService.notifyIncident(
+                            readyRecord,
+                            "RECOMMENDATION_READY",
+                            extractRecommendationActions(response),
+                            response.playbook_id() + " v" + response.playbook_version()
+                    );
                     store.transitionIncidentLwt(
                             readyRecord, IncidentStatus.AWAITING_ENGINEER,
                             readyRecord.acknowledgedAt(), readyRecord.resolvedAt(), readyRecord.recoveredAt(), readyRecord.resolutionSummary()
@@ -178,7 +194,7 @@ public class IncidentProcessingScheduler {
                     auditService.recordEvent(
                             readyRecord.incidentId(), "AWAITING_ENGINEER_ACTION", workerId,
                             IncidentStatus.RECOMMENDATION_READY.name(), IncidentStatus.AWAITING_ENGINEER.name(),
-                            "Ready for engineer review (notification providers wired in Phase 4)."
+                            "Dispatched engineer notifications and awaiting engineer action."
                     );
                 }
             }
@@ -226,9 +242,24 @@ public class IncidentProcessingScheduler {
                     IncidentStatus.ANALYZING.name(), IncidentStatus.ESCALATED.name(),
                     "Max retries reached (" + maxRetries + "). Fallback playbook=" + latest.playbookId() + ". Reason=" + reason
             );
+            notificationService.notifyIncident(
+                    latest,
+                    "AI_EXHAUSTED_FALLBACK",
+                    List.of("AI analysis unavailable (" + reason + "). Follow predefined playbook '" + latest.playbookId() + "'."),
+                    latest.playbookId()
+            );
             log.warn("Escalated incidentId={} after {} failed AI attempts; fallback playbook={}",
                     incidentId, maxRetries, latest.playbookId());
         }
+    }
+
+    private List<String> extractRecommendationActions(AiAnalyzeResponse resp) {
+        if (resp.recommendations() == null) {
+            return List.of();
+        }
+        return resp.recommendations().stream()
+                .map(s -> s.step() + ". [" + s.risk() + "] " + s.action())
+                .toList();
     }
 
     private IncidentDetailResponse.RecommendationView toRecommendationView(AiAnalyzeResponse resp) {

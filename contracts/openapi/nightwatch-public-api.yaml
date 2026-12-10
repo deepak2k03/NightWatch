@@ -234,6 +234,53 @@ paths:
         '201':
           description: Resource created
 
+  /api/v1/resources/{resourceId}:
+    get:
+      tags: [Resources]
+      summary: Retrieve single resource and assigned owners
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resource details
+
+  /api/v1/resources/{resourceId}/owners:
+    post:
+      tags: [Resources]
+      summary: Assign primary or secondary owner to resource (ADMIN only)
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated resource with owners
+
+  /api/v1/resources/{resourceId}/owners/{userId}:
+    delete:
+      tags: [Resources]
+      summary: Remove owner from resource (ADMIN only)
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated resource
+
   /api/v1/playbooks:
     get:
       tags: [Playbooks]
@@ -269,6 +316,20 @@ paths:
       responses:
         '201':
           description: User created
+
+  /api/v1/users/{userId}/status:
+    patch:
+      tags: [Users]
+      summary: Activate or deactivate a user (ADMIN only)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated user summary
 
   /api/v1/audit-logs:
     get:

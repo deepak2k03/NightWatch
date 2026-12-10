@@ -1,24 +1,39 @@
 # NightWatch Frontend (`frontend/`)
 
-> **Status:** Planned (Phase 5) — Directory scaffolded in Phase 0.
+> **Status:** Implemented (Phase 5) — Verified with ESLint, strict `tsc --noEmit`, Vitest, Vite production build, and unprivileged Nginx container (`127.0.0.1:5173`).
 
 ## Purpose & Responsibilities
-Enterprise incident management and AI-assisted remediation dashboard built with React, strict TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query, React Router, Lucide Icons, and Recharts.
+Enterprise infrastructure incident operations dashboard built with React 18, strict TypeScript (`strict: true`), Vite, Tailwind CSS, shadcn-style UI primitives, TanStack Query (`5s` configurable polling), React Router, Lucide Icons, and Recharts.
 
-## Key Features (Planned)
-- Overview dashboard with live incident KPIs, trends, and resource health summaries.
-- Incident search, filtering, sorting, pagination, and detailed incident investigation view (evidence, AI recommendations, playbook reference, timeline, acknowledge/resolve controls).
-- Resource inventory, playbook viewer, team/RBAC management, audit logs, and notification settings.
+## Implemented Views
+- `/login` — JWT authentication screen backed by `/api/v1/auth/login` and `/api/v1/auth/me`
+- `/` — Overview dashboard with live KPIs, status/severity Recharts distributions, recent incidents, and monitored resource health
+- `/incidents` — Search, status/severity/resource filters, column sorting, and server-side pagination
+- `/incidents/:incidentId` — Investigation view: metric evidence, AI analysis & parsed step risk levels, retrieved Markdown playbook viewer, notification delivery statuses (`DELIVERED` vs `LOGGED_DEV_ONLY`), chronological audit timeline, and `Acknowledge` / `Resolve` workflows
+- `/resources` — Monitored infrastructure inventory & primary/secondary owner assignment (`ADMIN`)
+- `/playbooks` — Master-detail remediation playbook catalog (`high_cpu`, `disk_full`, `service_down`)
+- `/team` — Team directory, active/disabled status toggles, and user creation (`ADMIN`)
+- `/audit-logs` — Daily UTC partition audit viewer (`ADMIN`)
+- `/settings` — Active notification provider toggles and Grafana link (`ADMIN`)
 
-## Dependencies & Prerequisites
-- Node.js 22+ and npm 10+
-- Running Java Backend (`VITE_API_BASE_URL`, default `http://localhost:8080/api/v1`)
+## Folder Structure (`src/`)
+- `app/` — Router and TanStack Query provider (`App.tsx`)
+- `features/` — Domain screens (`auth/`, `dashboard/`, `incidents/`, `resources/`, `playbooks/`, `team/`, `audit/`, `settings/`)
+- `components/` — Reusable `ui/`, `layout/`, `charts/`, and `shared/` (`Badges`, `StateViews`, `ProtectedRoute`, `MarkdownBlock`)
+- `services/` — Typed `fetch` API modules (`apiClient.ts`, `authApi.ts`, `incidentsApi.ts`, `resourcesApi.ts`, `playbooksApi.ts`, `usersApi.ts`, `auditApi.ts`, `settingsApi.ts`)
+- `hooks/` — `AuthContext` and TanStack Query hooks
+- `types/` — Strict TypeScript DTOs aligned with `backend/` and `contracts/openapi/`
+- `utils/` — Date formatting, JSON step parsing, Tailwind `cn()`, env helpers
 
-## Setup (Once Phase 5 Is Initialized)
+## Local Development & Verification
 ```bash
 cd frontend
 npm ci
+npm run lint
+npx tsc --noEmit
+npm test
+npm run build
 npm run dev
 ```
 
-See [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) and [`.agents/rules/frontend-rules.md`](../.agents/rules/frontend-rules.md). (`docs/FRONTEND_DESIGN_SYSTEM.md` will be added in Phase 5.)
+See [docs/FRONTEND_DESIGN_SYSTEM.md](../docs/FRONTEND_DESIGN_SYSTEM.md) and [`.agents/rules/frontend-rules.md`](../.agents/rules/frontend-rules.md).

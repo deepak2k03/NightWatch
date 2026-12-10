@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added — Phase 5 (Frontend Application)
+- Documented enterprise UI standards and semantic color tokens in `docs/FRONTEND_DESIGN_SYSTEM.md`.
+- Implemented the React 18 + strict TypeScript + Vite + Tailwind CSS + TanStack Query + Recharts dashboard under `frontend/` (`app/`, `features/`, `components/`, `services/`, `hooks/`, `types/`, `utils/`, `styles/`, `test/`).
+- Built all operational screens connected to real Java backend APIs: `Login`, `Overview`, `Incidents`, `IncidentDetails` (metric evidence, AI analysis & parsed steps, playbook viewer, notification delivery logs, timeline, acknowledge/resolve controls), `Resources` (inventory & owner assignment), `Playbooks`, `Team`, `AuditLogs`, and `Settings`.
+- Packaged `frontend/` as a multi-stage non-root Nginx SPA container (`nginxinc/nginx-unprivileged:1.27.3-alpine3.20`) with `/api/` reverse proxying in `docker-compose.yml` (`core` profile, port `5173`).
+- Added Vitest + React Testing Library integration tests (`4/4` passing) and updated `scripts/run-tests.ps1` / `scripts/run-tests.sh` to run ESLint, Vitest, and production builds cleanly while excluding `node_modules/` from repository JSON walks.
+
+### Added — Phase 4 (Resource Ownership, Auth/RBAC & Notifications)
+- Added `spring-boot-starter-mail` and Phase 4 properties (`bootstrap`, `playbooks`, `notifications`) in `backend/` and `docker-compose.yml` (mounting `./playbooks` read-only into `java-backend`).
+- Implemented `user/` (`UserStore`, `UserService`, `UserController`, `BootstrapAdminRunner`) with Cassandra LWT email uniqueness (`users_by_email`) and BCrypt cost-12 hashing.
+- Implemented `auth/` (`AuthController` with `POST /api/v1/auth/login` and `GET /api/v1/auth/me`) and `GlobalExceptionHandler` `ResponseStatusException` preservation.
+- Implemented `resource/` (`ResourceStore`, `ResourceService`, `ResourceController`, `InternalResourceController`), `playbook/` (`PlaybookService`, `PlaybookController`), and `AuditController` (`GET /api/v1/audit-logs`), plus automatic primary-owner assignment on incident creation.
+- Implemented provider-based `notification/` (`TelegramNotificationProvider`, `EmailNotificationProvider`, dev-only `LoggingNotificationProvider`, `NotificationStore`, `NotificationService`, `NotificationSettingsController`) with duplicate suppression, delivery tracking (`DELIVERED` vs `LOGGED_DEV_ONLY` vs `FAILED`), and fallback notification on AI escalation.
+- Added `docs/AUTHENTICATION.md` and expanded automated tests (`23/23` Java JUnit + Cassandra Testcontainers passing).
+
 ### Added — Phase 3 (Python AI Agent Service & Playbooks)
 - Authored versioned Markdown playbooks (`playbooks/infrastructure/high_cpu.md`, `playbooks/infrastructure/disk_full.md`, `playbooks/application/service_down.md`, `playbooks/templates/playbook_template.md`) and deterministic `playbooks/registry.json`.
 - Implemented the Python 3.12 FastAPI service under `ai-service/` (`app/graphs/incident_graph.py`, `app/tools/agent_tools.py`, `app/llm/provider.py`, `app/prompts/incident_analysis.py`, `app/guardrails/validator.py`, `app/retrieval/playbook_loader.py`, `app/clients/`), wired privately in `docker-compose.yml` (`core` profile).

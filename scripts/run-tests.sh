@@ -10,7 +10,7 @@ docker compose -f "$ROOT_DIR/docker-compose.yml" \
   config -q
 
 echo "==> Validating JSON files..."
-python3 -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('$ROOT_DIR').rglob('*.json')]"
+python3 -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('$ROOT_DIR').rglob('*.json') if not any(part in {'node_modules', 'target', 'dist', '.venv', '.git'} for part in p.parts)]"
 
 if [ -f "$ROOT_DIR/backend/mvnw" ]; then
   echo "==> Running backend tests..."
@@ -23,8 +23,8 @@ if [ -f "$ROOT_DIR/ai-service/pyproject.toml" ]; then
 fi
 
 if [ -f "$ROOT_DIR/frontend/package.json" ]; then
-  echo "==> Running frontend tests..."
-  (cd "$ROOT_DIR/frontend" && npm test -- --run)
+  echo "==> Running frontend lint, tests, and production build..."
+  (cd "$ROOT_DIR/frontend" && npm run lint && npm test && npm run build)
 fi
 
 echo "All available checks passed."

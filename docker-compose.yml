@@ -92,11 +92,26 @@ services:
       CASSANDRA_REPLICATION_FACTOR: ${CASSANDRA_REPLICATION_FACTOR:-1}
       CASSANDRA_CONSISTENCY_LEVEL: ${CASSANDRA_CONSISTENCY_LEVEL:-LOCAL_QUORUM}
       AI_SERVICE_BASE_URL: ${AI_SERVICE_BASE_URL:-http://ai-service:8001}
-      AI_SERVICE_TIMEOUT_MS: ${AI_SERVICE_TIMEOUT_MS:-45000}
-      AI_SERVICE_MAX_RETRIES: ${AI_SERVICE_MAX_RETRIES:-2}
+      AI_SERVICE_TIMEOUT_MS: ${AI_SERVICE_TIMEOUT_MS:-130000}
+      AI_SERVICE_MAX_RETRIES: ${AI_SERVICE_MAX_RETRIES:-0}
       PROMETHEUS_BASE_URL: ${PROMETHEUS_BASE_URL:-http://prometheus:9090}
+      PLAYBOOKS_DIR: /app/playbooks
+      NIGHTWATCH_BASE_URL: ${NIGHTWATCH_BASE_URL:-http://localhost:5173}
+      NIGHTWATCH_BOOTSTRAP_ADMIN_EMAIL: ${NIGHTWATCH_BOOTSTRAP_ADMIN_EMAIL:-admin@nightwatch.local}
+      NIGHTWATCH_BOOTSTRAP_ADMIN_PASSWORD: ${NIGHTWATCH_BOOTSTRAP_ADMIN_PASSWORD:-change-me-bootstrap-admin-password}
+      NOTIFICATION_PROVIDERS: ${NOTIFICATION_PROVIDERS:-log}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_DEFAULT_CHAT_ID: ${TELEGRAM_DEFAULT_CHAT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-nightwatch@example.local}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+    volumes:
+      - ./playbooks:/app/playbooks:ro
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/actuator/health"]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -143,6 +158,36 @@ services:
       resources:
         limits:
           memory: 512M
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+        VITE_POLL_INTERVAL_MS: ${VITE_POLL_INTERVAL_MS:-5000}
+        VITE_GRAFANA_URL: ${VITE_GRAFANA_URL:-http://localhost:3000}
+    container_name: nightwatch-frontend
+    profiles: ["core"]
+    restart: unless-stopped
+    depends_on:
+      java-backend:
+        condition: service_healthy
+    networks:
+      - nightwatch-internal
+      - nightwatch-edge
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 128M
 
   cassandra-2:
     image: cassandra:5.0.2

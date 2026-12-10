@@ -23,10 +23,11 @@ Authoritative machine-readable contracts live in [`contracts/`](../contracts/REA
 | `POST` | `/api/v1/incidents/{incidentId}/acknowledge` | JWT | `ADMIN`, `ENGINEER` | Acknowledge incident |
 | `POST` | `/api/v1/incidents/{incidentId}/resolve` | JWT | `ADMIN`, `ENGINEER` | Resolve incident with notes |
 | `GET`/`POST` | `/api/v1/resources` | JWT | Read: All / Write: `ADMIN` | Monitored resources & owners |
+| `POST`/`DELETE` | `/api/v1/resources/{id}/owners` | JWT | `ADMIN` | Assign or remove resource owners |
 | `GET` | `/api/v1/playbooks` & `/{id}` | JWT | `ADMIN`, `ENGINEER`, `VIEWER` | View remediation playbooks |
-| `GET`/`POST` | `/api/v1/users` | JWT | Read: `ADMIN`/`ENGINEER`, Write: `ADMIN` | Team & RBAC management |
+| `GET`/`POST`/`PATCH` | `/api/v1/users` & `/{id}/status` | JWT | Read: `ADMIN`/`ENGINEER`, Write: `ADMIN` | Team & RBAC management |
 | `GET` | `/api/v1/audit-logs` | JWT | `ADMIN` | System & admin audit trail |
-| `GET`/`PUT` | `/api/v1/settings/notifications` | JWT | Read/Write: `ADMIN` | Notification provider config |
+| `GET`/`PUT` | `/api/v1/settings/notifications` | JWT | `ADMIN` | Notification provider config |
 
 ### Internal Endpoints (Private Network Only)
 | Method | Path | Owner | Purpose |

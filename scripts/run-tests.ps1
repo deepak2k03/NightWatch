@@ -16,7 +16,7 @@ Write-Host "==> Validating docker-compose.yml across all profiles..."
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "==> Validating JSON schemas & examples..."
-python -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path(r'$root').rglob('*.json')]"
+python -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path(r'$root').rglob('*.json') if not any(part in {'node_modules', 'target', 'dist', '.venv', '.git'} for part in p.parts)]"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if (Test-Path (Join-Path $root "backend\pom.xml")) {
@@ -55,9 +55,13 @@ if (Test-Path (Join-Path $root "ai-service\pyproject.toml")) {
 }
 
 if (Test-Path (Join-Path $root "frontend\package.json")) {
-    Write-Host "==> Running frontend checks..."
+    Write-Host "==> Running frontend lint, typecheck, unit tests, and build..."
     Push-Location (Join-Path $root "frontend")
-    npm test -- --run
+    npm run lint
+    if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+    npm test
+    if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }
+    npm run build
     $code = $LASTEXITCODE
     Pop-Location
     if ($code -ne 0) { exit $code }
