@@ -1,0 +1,16 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.cassandra.CassandraAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.cassandra.CassandraDataAutoConfiguration
+
+logging:
+  structured:
+    format:
+      console: ""
+
+nightwatch:
+  processing:
+    poll-interval-ms: 600000
+    lease-sweep-interval-ms: 600000
+    reconciliation-interval-ms: 600000

@@ -1,28 +1,27 @@
 # NightWatch Java Backend (`backend/`)
 
-> **Status:** Planned (Phase 2 & Phase 4) — Directory scaffolded in Phase 0.
+> **Status:** Phase 2 Implemented — Modular monolith (`collector`, `incident`, `audit`, `scheduler`, `integration.ai`, `monitoring`, `config`, `common`). Phase 4 will add `auth/login`, `user`, `resource`, and `notification` providers.
 
-## Purpose & Responsibilities
-Core modular monolith built with Java 21 and Spring Boot. Owns:
-- Alertmanager webhook ingestion (`POST /api/v1/webhooks/alertmanager`) and alert normalization.
-- Incident lifecycle state machine (`IncidentStateMachine`), deduplication, and durable Cassandra-backed lease processing.
-- All Apache Cassandra 5.x reads, writes, CQL migrations, and audit event recording.
-- Resource registry, engineer assignment, RBAC (`ADMIN`, `ENGINEER`, `VIEWER`), and authentication.
-- Provider-based notifications (Telegram, SMTP Email, dev logging) and internal APIs for `ai-service`.
+## Responsibilities
+- Alertmanager webhook ingestion (`POST /api/v1/webhooks/alertmanager`) with Bearer/`X-Webhook-Token` auth, multi-alert normalization, and LWT deduplication.
+- Explicit 8-state `IncidentStateMachine` (`NEW` → `ANALYZING` → `RECOMMENDATION_READY` → `AWAITING_ENGINEER` → `ACKNOWLEDGED` → `RESOLVED` / `ESCALATED` / `AUTO_CLOSED`).
+- Idempotent Cassandra 5.x CQL migrations (`classpath:db/migration/V*.cql`), query-first projections, LWT lease claiming, stale lease recovery, and projection reconciliation.
+- Authenticated internal REST client (`RestClientAiAnalysisClient`) with timeouts, exponential backoff, and graceful degradation when `ai-service` is offline.
 
-## Package Layout (Target)
-`com.nightwatch.{collector,incident,monitoring,resource,user,auth,notification,audit,scheduler,integration.ai,config,common}`
-
-## Dependencies & Prerequisites
-- Java 21 (JDK 21) and Maven Wrapper (`./mvnw` / `mvnw.cmd`)
-- Apache Cassandra 5.x
-- Python AI Service (`AI_SERVICE_BASE_URL`) for incident analysis
-
-## Setup (Once Phase 2 Is Initialized)
-```bash
-cd backend
-./mvnw test
-./mvnw spring-boot:run
+## Running Tests (Containerized Java 21 + Testcontainers)
+```powershell
+docker run --rm --add-host=host.docker.internal:host-gateway `
+  -v "${PWD}:/workspace" -v nightwatch-m2:/root/.m2 `
+  -v /var/run/docker.sock:/var/run/docker.sock `
+  -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal `
+  -w /workspace maven:3.9.9-eclipse-temurin-21-alpine mvn -B test
 ```
 
-See [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) and [`.agents/rules/backend-rules.md`](../.agents/rules/backend-rules.md).
+## Running Locally with JDK 21 + Maven
+```bash
+cd backend
+mvn test
+mvn spring-boot:run
+```
+
+See [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md), [docs/INCIDENT_LIFECYCLE.md](../docs/INCIDENT_LIFECYCLE.md), and [`.agents/rules/backend-rules.md`](../.agents/rules/backend-rules.md).

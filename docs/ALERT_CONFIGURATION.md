@@ -24,4 +24,4 @@ Every Prometheus rule includes standardized labels/annotations expected by the J
 
 - **Grouping:** `group_by: ["alertname", "resource_id", "incident_type"]`
 - **Timers:** `group_wait: 10s`, `group_interval: 30s`, `repeat_interval: 1h`, `resolve_timeout: 1m`
-- **Webhook Receiver:** Sends both `firing` and `resolved` (`send_resolved: true`, max 25 alerts per batch) to `http://host.docker.internal:8080/api/v1/webhooks/alertmanager` with `Authorization: Bearer` read from `/etc/alertmanager/webhook-token` (generated locally by `scripts/setup-local.{ps1,sh}`).
+- **Webhook Receiver:** Sends both `firing` and `resolved` (`send_resolved: true`, max 25 alerts per batch) to `http://java-backend:8080/api/v1/webhooks/alertmanager` with `Authorization: Bearer` read from `/etc/alertmanager/webhook-token` (generated locally by `scripts/setup-local.{ps1,sh}`).

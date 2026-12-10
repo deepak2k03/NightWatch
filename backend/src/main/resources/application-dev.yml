@@ -1,0 +1,6 @@
+logging:
+  structured:
+    format:
+      console: ""
+  pattern:
+    console: "%d{ISO8601} %-5level [%X{correlationId:-none}] %logger{36} - %msg%n"

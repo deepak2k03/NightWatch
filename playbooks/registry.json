@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "default_playbook_id": "service_down",
+  "incident_type_mappings": {
+    "HIGH_CPU": "high_cpu",
+    "HIGH_DISK": "disk_full",
+    "SERVICE_DOWN": "service_down"
+  },
+  "playbooks": [
+    {
+      "id": "high_cpu",
+      "version": "1.0.0",
+      "title": "High Host CPU Utilization Remediation",
+      "category": "infrastructure",
+      "path": "infrastructure/high_cpu.md",
+      "supported_incident_types": ["HIGH_CPU"]
+    },
+    {
+      "id": "disk_full",
+      "version": "1.0.0",
+      "title": "High Disk Utilization Remediation",
+      "category": "infrastructure",
+      "path": "infrastructure/disk_full.md",
+      "supported_incident_types": ["HIGH_DISK"]
+    },
+    {
+      "id": "service_down",
+      "version": "1.0.0",
+      "title": "Service Availability Failure Remediation",
+      "category": "application",
+      "path": "application/service_down.md",
+      "supported_incident_types": ["SERVICE_DOWN"]
+    }
+  ]
+}
