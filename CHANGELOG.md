@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added & Verified — Phase 7 (Quality, CI/CD & Documentation)
+- Added GitHub Actions CI pipeline (`.github/workflows/ci.yml`) running `.env`/secret tracking checks, JSON & playbook registry checks, OpenAPI & Docker Compose validation, Java 21 backend tests, Python Ruff/Pytest checks, and Frontend ESLint/TypeScript/Vitest/build.
+- Added controlled demo fault-injection scripts (`tests/chaos/run_demo_fault.ps1`, `tests/chaos/run_demo_fault.sh`) requiring explicit confirmation flags and hard duration limits (`<= 180s`) targeting designated demo resources only.
+- Completed operational documentation suite (`docs/LANGGRAPH_WORKFLOW.md`, `docs/AI_TOOLS.md`, `docs/PROMPT_MANAGEMENT.md`, `docs/PLAYBOOK_AUTHORING.md`, `docs/DEPLOYMENT_GUIDE.md`, `docs/TROUBLESHOOTING.md`, `docs/DEMO_GUIDE.md`) and updated `docs/KNOWN_ISSUES.md`, `docs/README.md`, `docs/ROADMAP.md`, `docs/IMPLEMENTATION_STATUS.md`, and root `README.md`.
+- Completed MVP security & configuration audit (`NightWatchProperties` prod secret guards, private network isolation for Cassandra/ai-service, `.env` gitignore verification) and full cross-markdown link integrity verification.
+
 ### Added & Verified — Phase 6 (System Integration)
 - Added cross-service Alertmanager webhook fixtures (`tests/fixtures/alertmanager_{service_down,multi_alert,missing_playbook}.json`) and integration documentation (`tests/README.md`).
 - Implemented `tests/integration/verify_system_integration.py` covering auth/RBAC denial (`401`/`403`), multi-alert webhooks, duplicate alert suppression, orphan recovery events, unknown/unmapped playbook safe fallback + `LOGGED_DEV_ONLY` notification dispatch, `ENGINEER` acknowledge/resolve lifecycle, and Nginx SPA/API proxy serving.

@@ -1,0 +1,106 @@
+name: NightWatch CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  validate-contracts-and-compose:
+    name: Contracts, Playbooks, Compose & Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check no .env secrets are tracked
+        run: |
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "ERROR: .env must never be tracked in Git."
+            exit 1
+          fi
+          if git ls-files --error-unmatch infrastructure/alertmanager/webhook-token >/dev/null 2>&1; then
+            echo "ERROR: infrastructure/alertmanager/webhook-token must never be tracked."
+            exit 1
+          fi
+
+      - name: Validate JSON files & Playbook registry
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(".")
+          skip = {"node_modules", "target", "dist", ".venv", ".git"}
+          for p in root.rglob("*.json"):
+              if any(part in skip for part in p.parts):
+                  continue
+              json.loads(p.read_text(encoding="utf-8"))
+          reg = json.loads((root / "playbooks" / "registry.json").read_text(encoding="utf-8"))
+          for pb in reg.get("playbooks", []):
+              md = root / "playbooks" / pb["path"]
+              if not md.is_file():
+                  print(f"Missing playbook file: {md}", file=sys.stderr)
+                  sys.exit(1)
+          print(f"Validated {len(reg.get('playbooks', []))} registered playbooks cleanly.")
+          PY
+
+      - name: Validate OpenAPI YAML specs & Docker Compose profiles
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 - <<'PY'
+          import yaml, pathlib
+          for spec in pathlib.Path("contracts/openapi").glob("*.yaml"):
+              yaml.safe_load(spec.read_text(encoding="utf-8"))
+          PY
+          docker compose --profile core --profile monitoring --profile demo --profile observability --profile ai --profile cassandra-cluster config -q
+
+  backend-test:
+    name: Java 21 Backend Build & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Run Maven Unit, Security & Cassandra Testcontainers Suite
+        working-directory: backend
+        run: mvn -B test
+
+  ai-service-test:
+    name: Python 3.12 AI Service Lint & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        working-directory: ai-service
+        run: pip install -e ".[dev]"
+      - name: Ruff Lint & Pytest (deterministic offline suite)
+        working-directory: ai-service
+        run: |
+          ruff check app tests
+          pytest -m "not ollama_integration"
+
+  frontend-test:
+    name: Frontend Lint, Typecheck, Vitest & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install & verify frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm audit --audit-level=high || true
+          npm run lint
+          npx tsc --noEmit
+          npm test
+          npm run build
