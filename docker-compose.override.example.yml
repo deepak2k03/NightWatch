@@ -1,0 +1,16 @@
+# Example Docker Compose override for local customization.
+# Copy to docker-compose.override.yml (which is gitignored if desired)
+# or use --profile flags for lightweight vs full stacks.
+
+services:
+  # Example: Connect ai-service to a host-installed Ollama instead of container Ollama
+  ai-service:
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: qwen2.5:3b
+
+  # Example: Lower Cassandra memory footprint for 8 GB RAM laptops
+  cassandra:
+    environment:
+      HEAP_NEWSIZE: 128M
+      MAX_HEAP_SIZE: 512M

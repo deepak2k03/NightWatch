@@ -1,0 +1,362 @@
+openapi: 3.1.0
+info:
+  title: NightWatch Public REST API
+  version: 1.0.0
+  description: >-
+    Public HTTP API exposed by the Java 21 Spring Boot backend for Alertmanager webhook
+    ingestion and the React incident management dashboard.
+servers:
+  - url: http://localhost:8080
+    description: Local development backend
+
+tags:
+  - name: Auth
+  - name: Webhooks
+  - name: Incidents
+  - name: Resources
+  - name: Playbooks
+  - name: Users
+  - name: Audit
+  - name: Settings
+
+security:
+  - BearerAuth: []
+
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user and obtain JWT access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          description: Invalid credentials
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user profile
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
+
+  /api/v1/webhooks/alertmanager:
+    post:
+      tags: [Webhooks]
+      summary: Receive Alertmanager firing and resolved alert payloads
+      security:
+        - WebhookToken: []
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: See contracts/schemas/alertmanager-webhook.schema.json
+      responses:
+        '202':
+          description: Alerts persisted and queued for asynchronous processing
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  correlationId:
+                    type: string
+                  processedAlerts:
+                    type: integer
+                  createdIncidents:
+                    type: integer
+                  updatedIncidents:
+                    type: integer
+        '400':
+          description: Invalid payload
+        '401':
+          description: Invalid webhook token
+
+  /api/v1/incidents:
+    get:
+      tags: [Incidents]
+      summary: List paginated incidents with filtering and sorting
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/IncidentStatus'
+        - name: severity
+          in: query
+          schema:
+            $ref: '#/components/schemas/Severity'
+        - name: resourceId
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Paginated incident list
+
+  /api/v1/incidents/summary:
+    get:
+      tags: [Incidents]
+      summary: Retrieve dashboard overview statistics
+      responses:
+        '200':
+          description: Dashboard summary metrics
+
+  /api/v1/incidents/{incidentId}:
+    get:
+      tags: [Incidents]
+      summary: Retrieve full incident details, evidence, AI recommendation, and timeline
+      parameters:
+        - name: incidentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Incident detail view
+        '404':
+          description: Incident not found
+
+  /api/v1/incidents/{incidentId}/acknowledge:
+    post:
+      tags: [Incidents]
+      summary: Acknowledge an incident (ADMIN or assigned/authorized ENGINEER)
+      parameters:
+        - name: incidentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Incident acknowledged
+        '409':
+          description: Invalid state transition
+
+  /api/v1/incidents/{incidentId}/resolve:
+    post:
+      tags: [Incidents]
+      summary: Mark an incident resolved with resolution notes
+      parameters:
+        - name: incidentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolutionSummary]
+              properties:
+                resolutionSummary:
+                  type: string
+                  minLength: 5
+                  maxLength: 2000
+      responses:
+        '200':
+          description: Incident resolved
+        '409':
+          description: Invalid state transition
+
+  /api/v1/resources:
+    get:
+      tags: [Resources]
+      summary: List monitored resources and ownership
+      responses:
+        '200':
+          description: Resource list
+    post:
+      tags: [Resources]
+      summary: Register or update a monitored resource (ADMIN only)
+      responses:
+        '201':
+          description: Resource created
+
+  /api/v1/playbooks:
+    get:
+      tags: [Playbooks]
+      summary: List registered remediation playbooks
+      responses:
+        '200':
+          description: Playbook metadata list
+
+  /api/v1/playbooks/{playbookId}:
+    get:
+      tags: [Playbooks]
+      summary: Retrieve full playbook content and metadata
+      parameters:
+        - name: playbookId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Playbook document
+
+  /api/v1/users:
+    get:
+      tags: [Users]
+      summary: List users (ADMIN, or ENGINEER for assignment lookup)
+      responses:
+        '200':
+          description: User list
+    post:
+      tags: [Users]
+      summary: Create user (ADMIN only)
+      responses:
+        '201':
+          description: User created
+
+  /api/v1/audit-logs:
+    get:
+      tags: [Audit]
+      summary: Query system and incident audit trail (ADMIN)
+      responses:
+        '200':
+          description: Paginated audit entries
+
+  /api/v1/settings/notifications:
+    get:
+      tags: [Settings]
+      summary: Retrieve notification channel configuration status (secrets masked)
+      responses:
+        '200':
+          description: Notification provider status
+    put:
+      tags: [Settings]
+      summary: Update notification preferences (ADMIN only)
+      responses:
+        '200':
+          description: Preferences updated
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    WebhookToken:
+      type: apiKey
+      in: header
+      name: X-Webhook-Token
+
+  parameters:
+    CorrelationIdHeader:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema:
+        type: string
+
+  schemas:
+    IncidentStatus:
+      type: string
+      enum:
+        - NEW
+        - ANALYZING
+        - RECOMMENDATION_READY
+        - AWAITING_ENGINEER
+        - ACKNOWLEDGED
+        - RESOLVED
+        - ESCALATED
+        - AUTO_CLOSED
+
+    Severity:
+      type: string
+      enum: [CRITICAL, HIGH, WARNING, INFO]
+
+    Role:
+      type: string
+      enum: [ADMIN, ENGINEER, VIEWER]
+
+    UserSummary:
+      type: object
+      required: [userId, email, fullName, role, active]
+      properties:
+        userId:
+          type: string
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        active:
+          type: boolean
+
+    AuthTokenResponse:
+      type: object
+      required: [accessToken, tokenType, expiresInSeconds, user]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresInSeconds:
+          type: integer
+        user:
+          $ref: '#/components/schemas/UserSummary'

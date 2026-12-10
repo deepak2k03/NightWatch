@@ -1,0 +1,119 @@
+openapi: 3.1.0
+info:
+  title: NightWatch Internal Service-to-Service API
+  version: 1.0.0
+  description: >-
+    Private internal REST endpoints between the Java Spring Boot backend and the
+    Python AI Agent service. Never exposed on public ingress.
+
+tags:
+  - name: AI Analysis (Python Service)
+  - name: Internal Context (Java Backend)
+
+security:
+  - InternalToken: []
+
+paths:
+  /internal/v1/analyze:
+    post:
+      tags: [AI Analysis (Python Service)]
+      summary: Analyze an incident and produce playbook-grounded recommendations
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: See contracts/schemas/analyze-request.schema.json
+      responses:
+        '200':
+          description: Analysis completed or structured fallback returned
+          content:
+            application/json:
+              schema:
+                type: object
+                description: See contracts/schemas/analyze-response.schema.json
+        '401':
+          description: Missing or invalid X-Internal-Token
+        '422':
+          description: Validation error
+        '503':
+          description: AI service temporarily unavailable
+
+  /internal/v1/health:
+    get:
+      tags: [AI Analysis (Python Service)]
+      summary: Internal health check for AI service and Ollama reachability
+      responses:
+        '200':
+          description: Service healthy (with provider status)
+
+  /internal/v1/incidents/{incidentId}:
+    get:
+      tags: [Internal Context (Java Backend)]
+      summary: Read-only incident context for AI agent tools
+      parameters:
+        - name: incidentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Incident details
+        '404':
+          description: Incident not found
+
+  /internal/v1/resources/{resourceId}:
+    get:
+      tags: [Internal Context (Java Backend)]
+      summary: Read-only resource metadata and ownership for AI agent tools
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Resource details
+
+  /internal/v1/resources/{resourceId}/incidents:
+    get:
+      tags: [Internal Context (Java Backend)]
+      summary: Recent historical incidents for a resource
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+      responses:
+        '200':
+          description: Recent resource incident history
+
+components:
+  securitySchemes:
+    InternalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+
+  parameters:
+    CorrelationIdHeader:
+      name: X-Correlation-ID
+      in: header
+      required: true
+      schema:
+        type: string

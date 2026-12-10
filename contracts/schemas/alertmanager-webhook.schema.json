@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nightwatch.local/schemas/alertmanager-webhook.schema.json",
+  "title": "AlertmanagerWebhookPayload",
+  "type": "object",
+  "required": ["version", "status", "alerts"],
+  "properties": {
+    "version": { "type": "string" },
+    "groupKey": { "type": "string" },
+    "status": { "type": "string", "enum": ["firing", "resolved"] },
+    "receiver": { "type": "string" },
+    "groupLabels": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "commonLabels": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "commonAnnotations": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "externalURL": { "type": "string" },
+    "alerts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["status", "labels", "startsAt", "fingerprint"],
+        "properties": {
+          "status": { "type": "string", "enum": ["firing", "resolved"] },
+          "labels": {
+            "type": "object",
+            "required": ["alertname"],
+            "additionalProperties": { "type": "string" }
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "startsAt": { "type": "string", "format": "date-time" },
+          "endsAt": { "type": "string", "format": "date-time" },
+          "generatorURL": { "type": "string" },
+          "fingerprint": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

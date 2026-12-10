@@ -1,0 +1,13 @@
+{
+  "incident_id": "INC-20261210-001",
+  "analysis_id": "ANALYSIS-20261210-001",
+  "incident_type": "HIGH_CPU",
+  "resource_id": "linux-vm-01",
+  "severity": "CRITICAL",
+  "observed_value": 98.0,
+  "threshold": 85.0,
+  "unit": "percent",
+  "playbook_id": "high_cpu",
+  "alert_summary": "Host CPU utilization exceeded 85% for 2 minutes on linux-vm-01",
+  "detected_at": "2026-12-10T10:15:00Z"
+}

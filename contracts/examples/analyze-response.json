@@ -1,0 +1,33 @@
+{
+  "incident_id": "INC-20261210-001",
+  "analysis_id": "ANALYSIS-20261210-001",
+  "status": "ANALYSIS_COMPLETED",
+  "summary": "Sustained high CPU utilization (98.0% vs 85.0% threshold) observed on linux-vm-01.",
+  "observed_facts": [
+    "CPU utilization reached 98.0%, exceeding the 85.0% threshold.",
+    "Alert fired at 2026-12-10T10:15:00Z on resource linux-vm-01."
+  ],
+  "possible_causes": [
+    "CPU-intensive application process or runaway worker thread",
+    "Unexpected increase in request volume or background batch job"
+  ],
+  "recommendations": [
+    {
+      "step": 1,
+      "action": "Identify the top CPU-consuming processes on the host (e.g., via top or ps).",
+      "risk": "LOW",
+      "reason": "Determine which process or container is driving sustained CPU saturation."
+    },
+    {
+      "step": 2,
+      "action": "Inspect recent deployments or traffic spikes for the top consuming service.",
+      "risk": "LOW",
+      "reason": "Correlate CPU load with recent configuration changes or workload increases."
+    }
+  ],
+  "playbook_id": "high_cpu",
+  "playbook_version": "1.0.0",
+  "requires_human_intervention": true,
+  "model_used": "qwen2.5:3b",
+  "error_reason": null
+}

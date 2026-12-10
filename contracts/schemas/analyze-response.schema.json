@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nightwatch.local/schemas/analyze-response.schema.json",
+  "title": "AnalyzeIncidentResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "incident_id",
+    "analysis_id",
+    "status",
+    "summary",
+    "possible_causes",
+    "recommendations",
+    "playbook_id",
+    "playbook_version",
+    "requires_human_intervention"
+  ],
+  "properties": {
+    "incident_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "analysis_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ANALYSIS_COMPLETED", "INSUFFICIENT_DATA", "ANALYSIS_ESCALATED"]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "observed_facts": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 500 }
+    },
+    "possible_causes": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 500 }
+    },
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "action", "risk", "reason"],
+        "properties": {
+          "step": { "type": "integer", "minimum": 1 },
+          "action": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "risk": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    },
+    "playbook_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "playbook_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requires_human_intervention": {
+      "type": "boolean",
+      "const": true
+    },
+    "model_used": {
+      "type": ["string", "null"]
+    },
+    "error_reason": {
+      "type": ["string", "null"],
+      "maxLength": 500
+    }
+  }
+}

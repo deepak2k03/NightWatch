@@ -1,0 +1,68 @@
+# Environment & Secrets (never commit real secrets)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+*.p12
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+
+# Java / Maven / Spring Boot
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+
+# Python / FastAPI / Ruff / Pytest
+ai-service/.venv/
+ai-service/venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Frontend / Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Databases, Monitoring Data & LLM Weights
+data/
+volumes/
+cassandra-data/
+prometheus-data/
+grafana-data/
+alertmanager-data/
+ollama-models/
+*.gguf
+*.bin
+
+# Logs & Test Reports
+logs/
+*.log
+playwright-report/
+test-results/
