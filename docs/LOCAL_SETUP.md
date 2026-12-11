@@ -1,44 +1,68 @@
-# NightWatch — Local Setup & Prerequisites
+# NightWatch — Local Setup & Running the System
 
 ## 1. Software Prerequisites (Full Stack)
 
-| Tool | Required Version | Purpose | Observed on Current Workstation (`2026-12-10`) |
+| Tool | Required Version | Purpose | Notes |
 | :--- | :--- | :--- | :--- |
-| **Git** | 2.40+ | Version control | Installed (`2.47.0.windows.1`) |
-| **Docker Engine + Compose v2** | Docker 24+ / Compose v2.20+ | Running Cassandra, Prometheus, Alertmanager, exporters, Grafana, demo targets, and Testcontainers | Installed (`Docker 29.10.1`, `Compose v5.8.1` via per-user Docker Desktop) |
-| **Java JDK** | Java 21 LTS | Building/running `backend/` locally | JDK 25 installed (`C:\Program Files\Java\jdk-25`); install Temurin JDK 21 or use containerized Maven build |
-| **Maven** | 3.9+ (or `./mvnw`) | Java build & tests | Not installed globally (Phase 2 will commit Maven Wrapper `mvnw`/`mvnw.cmd`) |
-| **Python** | 3.12 | Running/testing `ai-service/` locally | Python `3.12.6` and `3.13.7` installed |
-| **Node.js & npm** | Node 20+ / npm 10+ | Running/building `frontend/` | Installed (`Node v22.20.0`, `npm 11.3.0`) |
-| **Ollama** | Latest stable | Local LLM inference (`qwen2.5:3b` or `llama3.2:1b`) | Installed (`C:\Users\sman5\AppData\Local\Programs\Ollama\ollama.exe`) |
+| **Git** | 2.40+ | Version control | Cross-platform |
+| **Docker Engine + Compose v2** | Docker 24+ / Compose v2.20+ | Running Cassandra, Prometheus, Alertmanager, exporters, Grafana, demo targets, backend, AI service, frontend, and Testcontainers | Verified on Docker `29.10.1` / Compose `v5.8.1` |
+| **Java JDK / Maven** | Java 21 LTS / Maven 3.9+ | Building/testing `backend/` locally | If global `mvn`/JDK 21 is absent, `scripts/run-tests.ps1` runs tests cleanly inside `maven:3.9.9-eclipse-temurin-21-alpine` |
+| **Python** | 3.12 | Running/testing `ai-service/` & integration scripts | Pinned to `python:3.12` in Docker & CI |
+| **Node.js & npm** | Node 20+ / npm 10+ | Running/testing `frontend/` locally | Verified with Node `v22.20.0`, npm `11.3.0` |
+| **Ollama** | Latest stable | Local LLM inference (`qwen3:4b`, `qwen2.5:3b`, or `llama3.2:1b`) | Can run on host (`host.docker.internal:11434`) or via Compose `--profile ai` |
 
 ## 2. Hardware Guidelines
 
 - **Lightweight Development Profile (8 GB RAM, 4 vCPU):**
   - Run host-installed Ollama + `llama3.2:1b` (~1.3 GB RAM).
   - Cap Cassandra heap (`CASSANDRA_HEAP_NEWSIZE=128M`, `CASSANDRA_MAX_HEAP_SIZE=512M`).
-  - Run only `core` + `monitoring` profiles (skip `observability` Grafana or `cassandra-cluster`).
+  - Run `core` + `monitoring` profiles only (skip `observability` Grafana or `cassandra-cluster`).
 - **Standard Full Stack Profile (16 GB+ RAM, 4–8 vCPU):**
-  - Run `core` + `monitoring` + `ai` + `demo` + `observability` with `qwen2.5:3b`.
-- **Disk Space:** Reserve at least **15–20 GB** free disk for Docker images, Cassandra volumes, Prometheus TSDB, and Ollama weights.
+  - Run `core` + `monitoring` + `demo` + `observability` profiles with `qwen3:4b` or `qwen2.5:3b`.
+- **Disk Space:** Reserve at least **15–20 GB** free disk for Docker images, Cassandra volumes, Prometheus TSDB, and Ollama model weights. *(On Windows with limited `C:\` space, configure Docker Desktop disk storage and `PIP_CACHE_DIR` / `npm_config_cache` on a larger drive such as `E:\`.)*
 
-## 3. Corporate & Restricted Windows Alternatives (No Docker Desktop / No Admin)
+## 3. Corporate & Restricted Workstations (No Docker Desktop / No Admin)
 
-Do **not** assume Docker Desktop, WSL2 admin privileges, or root access are available on locked-down workstations:
+Do **not** assume Docker Desktop, WSL2 admin privileges, or root access are available on locked-down machines:
 
-1. **Approved Linux Dev VM / Remote Dev Container:** Run NightWatch's Docker Compose stack inside an IT-approved Ubuntu/Debian Linux VM (with rootless Docker or Podman + `podman-compose`) while editing code locally over SSH.
-2. **Rootless Podman on Linux / WSL:** Use rootless `podman compose` where Docker Desktop licensing or admin elevation is restricted.
-3. **Host-Native Service Execution:** Run Java (`./mvnw spring-boot:run`), Python (`uvicorn`), and Vite (`npm run dev`) natively on the workstation while pointing `CASSANDRA_CONTACT_POINTS` and `PROMETHEUS_BASE_URL` to an approved Linux lab host.
-4. **Never bypass organizational security controls** (proxies, firewall rules, or endpoint policies).
+1. **Approved Linux Dev VM / Remote Dev Container:** Run NightWatch's Docker Compose stack inside an IT-approved Ubuntu/Debian Linux VM (with rootless Docker or Podman + `podman-compose`).
+2. **Rootless Podman on Linux / WSL:** Use rootless `podman compose`.
+3. **Host-Native Service Execution:** Run Java (`spring-boot:run`), Python (`uvicorn`), and Vite (`npm run dev`) natively while pointing `CASSANDRA_CONTACT_POINTS` and `PROMETHEUS_BASE_URL` to an approved lab host.
+4. **Never bypass organizational security controls.**
 
-## 4. Initial Repository Setup
+## 4. Initial Setup & Starting All Services
 
-```powershell
-# 1. Clone or enter workspace
-cd e:\NightWatch
+1. **Initialize `.env` and Alertmanager webhook token:**
+   ```powershell
+   # PowerShell (Windows)
+   .\scripts\setup-local.ps1
+   ```
+   ```bash
+   # Bash (Linux / macOS)
+   ./scripts/setup-local.sh
+   ```
+   Review `.env` and customize secrets, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, and optional notification credentials (`NOTIFICATION_PROVIDERS`, Telegram, SMTP).
 
-# 2. Create local .env from template (replace all change-me-* placeholders)
-Copy-Item .env.example .env
-```
+2. **Start the full local stack:**
+   ```powershell
+   docker compose --profile core --profile monitoring --profile demo --profile observability up -d --build
+   ```
+   Verify all `12` containers report `healthy`:
+   ```powershell
+   docker compose --profile core --profile monitoring --profile demo --profile observability ps
+   ```
 
-Container startup scripts (`scripts/`) and `docker-compose.yml` will be added in **Phase 1**.
+3. **Access local web consoles:**
+   - **NightWatch UI:** `http://127.0.0.1:5173` (or `http://localhost:5173`) — sign in using `NIGHTWATCH_BOOTSTRAP_ADMIN_EMAIL` and `NIGHTWATCH_BOOTSTRAP_ADMIN_PASSWORD` from `.env`.
+   - **Java Backend API / Swagger:** `http://127.0.0.1:8080/swagger-ui.html` (OpenAPI docs enabled in dev).
+   - **Grafana Metrics:** `http://127.0.0.1:3000`
+   - **Prometheus:** `http://127.0.0.1:9090`
+   - **Alertmanager:** `http://127.0.0.1:9093`
+
+4. **Safe shutdown (preserves persistent volumes) & full test suite:**
+   ```powershell
+   .\scripts\stop-development.ps1
+   .\scripts\run-tests.ps1
+   ```
+
+5. **Configure Real Notifications:** See [Notifications Setup & Testing Guide](NOTIFICATIONS_GUIDE.md).

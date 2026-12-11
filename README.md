@@ -42,6 +42,7 @@ docker compose --profile core --profile monitoring --profile demo --profile obse
 - [Architecture Overview](docs/ARCHITECTURE.md)
 - [Requirements](docs/REQUIREMENTS.md)
 - [Local Setup & Prerequisites](docs/LOCAL_SETUP.md)
+- [Notifications Setup & Testing Guide](docs/NOTIFICATIONS_GUIDE.md)
 - [Deployment & Hardening Guide](docs/DEPLOYMENT_GUIDE.md)
 - [Demonstration Guide](docs/DEMO_GUIDE.md)
 - [Implementation Status](docs/IMPLEMENTATION_STATUS.md)

@@ -57,7 +57,7 @@ logging:
 nightwatch:
   environment: ${NIGHTWATCH_ENV:dev}
   cors:
-    allowed-origins: ${NIGHTWATCH_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins: ${NIGHTWATCH_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   security:
     jwt-secret: ${NIGHTWATCH_JWT_SECRET:change-me-dev-only-minimum-32-characters-long}
     jwt-expiration-seconds: ${NIGHTWATCH_JWT_EXPIRATION_SECONDS:3600}

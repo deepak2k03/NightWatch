@@ -30,6 +30,7 @@ Central documentation repository for **NightWatch**.
 - [Cassandra Query Patterns](CASSANDRA_QUERY_PATTERNS.md)
 - [Environment Variables](ENVIRONMENT_VARIABLES.md)
 - [Local Setup & Prerequisites](LOCAL_SETUP.md)
+- [Notifications Setup & Testing Guide](NOTIFICATIONS_GUIDE.md)
 - [Development Guide](DEVELOPMENT_GUIDE.md)
 - [Deployment & Hardening Guide](DEPLOYMENT_GUIDE.md)
 - [Demonstration Guide](DEMO_GUIDE.md)
@@ -38,7 +39,7 @@ Central documentation repository for **NightWatch**.
 - [Security Architecture](SECURITY.md)
 
 ### Governance, Diagrams & Tracking
-- [Mermaid Diagrams](diagrams/system-architecture.md) (`diagrams/` directory)
+- [Mermaid Diagrams](diagrams/system-architecture.md) (`diagrams/` directory, including [Notification Architecture](diagrams/notification-architecture.md))
 - [Architecture Decision Records](adr/README.md) (`adr/` directory)
 - [Roadmap](ROADMAP.md)
 - [Implementation Status](IMPLEMENTATION_STATUS.md)

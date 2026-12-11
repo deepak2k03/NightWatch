@@ -1,6 +1,7 @@
 # NightWatch — Demonstration Guide
 
-> **Safety Notice:** All demo scenarios target strictly isolated demo resources (`nightwatch-demo-nginx` or bounded ephemeral containers capped at `<= 180s`) and require explicit confirmation.
+> **Safety Notice:** All demo scenarios target strictly isolated demo resources (`nightwatch-demo-nginx` or bounded ephemeral containers capped at `<= 180s`) and require explicit confirmation.  
+> **Notification Prerequisites:** To receive real Telegram or Email notifications during demos instead of dev-only `LOGGED_DEV_ONLY` logs, configure providers and resource ownership first per [Notifications Setup & Testing Guide](NOTIFICATIONS_GUIDE.md).
 
 ## 1. Automated Live Monitoring → Ollama → UI → Recovery Demo
 
